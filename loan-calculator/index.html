@@ -76,7 +76,7 @@ td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
 <div class="scroll sch"><table style="min-width:640px"><thead><tr><th>Month</th><th>Payment date</th><th>Opening balance</th><th>Interest</th><th>Principal</th><th>Payment</th><th>Closing balance</th></tr></thead><tbody id="sched"></tbody></table></div>
 </section>
 </main>
-<script src="xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="this.onerror=null;this.src=\'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js\'"></script>
 <script>
 (function(){
 var KEY="loan-calc-employees-v2";
@@ -165,13 +165,14 @@ function toDate(v){
 }
 function importFile(file){
  var msg=$("msg");
+ if(typeof XLSX==="undefined"){msg.textContent="The Excel import library could not be loaded. Check your internet connection and reload the page.";return}
  var rd=new FileReader();
  rd.onerror=function(){msg.textContent="Could not read that file."};
  rd.onload=function(ev){
   try{
    var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
    var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
-   var cols={name:1,sex:2,salary:3,birth:4,hire:7,loc:8,remark:12},start=0;
+   var cols={name:1,sex:2,salary:3,birth:4,hire:7,loc:8,remark:17},start=0;
    for(var i=0;i<Math.min(rows.length,15);i++){
     var r=rows[i].map(function(x){return String(x).toLowerCase()});
     var f=function(re){return r.findIndex(function(x){return re.test(x)})};
