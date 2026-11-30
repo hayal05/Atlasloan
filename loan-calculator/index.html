@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Employee Loan Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%A6%3C/text%3E%3C/svg%3E">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f7fa;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#d9e0e8;--accent:#1f3864;--accent-text:#fff;--input:#fff;--hl:#e8f0fe;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--text:#e8edf3;--muted:#98a6b6;--line:#2d3744;--accent:#4a78c9;--accent-text:#fff;--input:#10151b;--hl:#22324d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--text:#e8edf3;--muted:#98a6b6;--line:#2d3744;--accent:#4a78c9;--accent-text:#fff;--input:#10151b;--hl:#22324d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);font:inherit}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th{background:var(--accent);color:var(--accent-text);font-weight:bold;padding:8px;text-align:center;font-size:12px;position:sticky;top:0}
+td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n{text-align:right}td.big{font-weight:bold;background:var(--hl)}
+td input{min-width:90px;padding:5px 6px}
+td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--hl);border-radius:8px;padding:10px}.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{font-size:16px}
+.note{color:var(--muted);font-size:12px}
+[hidden]{display:none!important}.empty{text-align:center;padding:40px 16px}.empty p{margin:0 0 12px}.empty button{font-size:15px;padding:12px 24px}
+.sch{max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Employee Loan Calculator</h1>
+<p class="sub">Maximum loan each employee can take when half of the salary is repaid monthly, over no more than the months left before retirement.</p>
+
+<section class="card">
+<h2>Settings</h2>
+<div class="grid">
+<div><label for="asof">Calculation date</label><input type="date" id="asof"></div>
+<div><label for="age">Retirement age (years)</label><input type="number" id="age" min="40" max="80" value="60"></div>
+<div><label for="share">Share of salary for repayment (%)</label><input type="number" id="share" min="1" max="100" value="50"></div>
+<div><label for="rate">Annual interest rate (%)</label><input type="number" id="rate" min="0" step="0.01" value="10"></div>
+<div><label for="cap">Term cap in months (0 = none)</label><input type="number" id="cap" min="0" value="0"></div>
+</div>
+<p class="note">The 10% interest rate is a placeholder – replace it with your actual rate. Salary is used exactly as entered.</p>
+</section>
+
+<section class="card">
+<h2>Employees</h2>
+<div id="empty" class="empty"><p><b>No employees yet</b></p><p class="note">Import your employee Excel file to start. Columns used: Name, Gender, Current Salary, Date of Birth, Date of Employment, Location, Remark.</p><button id="importBtn2">Import Excel file</button></div>
+<div class="scroll" id="tblwrap" hidden><table style="min-width:2300px">
+<thead><tr><th>S.N</th><th>Name</th><th>Gender</th><th>Current Salary</th><th>Date of Birth</th><th>Date to be Pensioned</th><th>Remaining Years for Retirement</th><th>Date of Employment</th><th>Location</th><th>Today</th><th>Working Days up to Date</th><th>Service Years</th><th>Loan Term (Months)</th><th>Max Monthly Repayment</th><th>Max Loan Amount</th><th>Total Interest</th><th>Remark</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="bar" id="bar"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
+<p class="note" id="msg" role="status"></p>
+</section>
+
+<section class="card">
+<h2>Repayment schedule</h2>
+<div class="grid" style="margin-bottom:12px"><div><label for="pick">Employee</label><select id="pick"></select></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="scroll sch"><table style="min-width:640px"><thead><tr><th>Month</th><th>Payment date</th><th>Opening balance</th><th>Interest</th><th>Principal</th><th>Payment</th><th>Closing balance</th></tr></thead><tbody id="sched"></tbody></table></div>
+</section>
+</main>
+<script src="xlsx.full.min.js"></script>
+<script>
+(function(){
+var KEY="loan-calc-employees-v2";
+var emps=load();
+var $=function(id){return document.getElementById(id)};
+function load(){try{var s=localStorage.getItem(KEY);if(s){var a=JSON.parse(s);if(Array.isArray(a))return a}}catch(e){}return []}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(emps))}catch(e){}}
+function pd(s){var p=(s||"").split("-");if(p.length<3)return null;return new Date(+p[0],+p[1]-1,+p[2])}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmt(n){return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fdate(d){return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+function addMonths(d,k){var t=new Date(d.getFullYear(),d.getMonth()+k,1);var last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d.getDate(),last));return t}
+function monthsBetween(a,b){if(b<=a)return 0;var m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;return Math.max(0,m)}
+function settings(){return{asof:pd($("asof").value)||new Date(),age:+$("age").value||60,share:(+$("share").value||0)/100,rate:(+$("rate").value||0)/100,cap:+$("cap").value||0}}
+function calc(e,s){
+ var b=pd(e.birth);if(!b||!(+e.salary>=0))return null;
+ var ret=new Date(b.getFullYear()+s.age,b.getMonth(),b.getDate());
+ var rem=monthsBetween(s.asof,ret),n=s.cap>0?Math.min(s.cap,rem):rem;
+ var pmt=(+e.salary||0)*s.share,r=s.rate/12,loan=0;
+ if(n>0)loan=r===0?pmt*n:pmt*(1-Math.pow(1+r,-n))/r;
+ return{ret:ret,rem:rem,n:n,pmt:pmt,loan:loan,interest:n>0?pmt*n-loan:0,r:r};
+}
+function remText(m){return m<=0?"Retired":Math.floor(m/12)+" Years, "+(m%12)+" Months"}
+function cell(tr,cls,txt){var td=document.createElement("td");if(cls)td.className=cls;td.textContent=txt;tr.appendChild(td);return td}
+function inputCell(tr,cls,type,val,cb){var td=document.createElement("td"),i=document.createElement("input");i.type=type;i.className=cls||"";i.value=val;i.addEventListener("input",function(){cb(i.value);save();update()});td.appendChild(i);tr.appendChild(td)}
+function buildRows(){
+ var tb=$("rows");tb.textContent="";
+ if(!emps.length){var er=document.createElement("tr"),ec=cell(er,"","No employees yet. Click \u201cImport Excel file\u201d or \u201cAdd employee\u201d to start.");ec.colSpan=12;ec.style.textAlign="center";ec.style.padding="24px";ec.style.color="var(--muted)";tb.appendChild(er)}
+ emps.forEach(function(e,idx){
+  var tr=document.createElement("tr");
+  cell(tr,"n",idx+1);
+  inputCell(tr,"name","text",e.name,function(v){e.name=v});
+  inputCell(tr,"sex","text",e.sex,function(v){e.sex=v});
+  inputCell(tr,"","number",e.salary,function(v){e.salary=v});
+  inputCell(tr,"","date",e.birth,function(v){e.birth=v});
+  var cc=function(k,cls){var t=cell(tr,"n"+(cls||""),"");t.dataset.k=k};
+  cc(0);cc(1);inputCell(tr,"","date",e.hire||"",function(v){e.hire=v});inputCell(tr,"","text",e.loc||"",function(v){e.loc=v});cc(2);cc(3);cc(4);cc(5);cc(6);cc(7," big");cc(8);
+  inputCell(tr,"name","text",e.remark||"",function(v){e.remark=v});
+  var td=document.createElement("td"),b=document.createElement("button");b.className="ghost";b.textContent="Delete";b.setAttribute("aria-label","Delete employee");
+  b.addEventListener("click",function(){emps.splice(idx,1);save();buildRows();update()});td.appendChild(b);tr.appendChild(td);
+  tb.appendChild(tr);
+ });
+}
+function update(){
+ var has=emps.length>0;$("empty").hidden=has;$("tblwrap").hidden=!has;$("bar").hidden=!has;$("pick").closest("section").hidden=!has;
+ var s=settings(),trs=$("rows").children;
+ emps.forEach(function(e,i){
+  var c=calc(e,s),t=trs[i].querySelectorAll("td[data-k]");
+  var hd=pd(e.hire),days=hd?Math.max(0,Math.round((s.asof-hd)/864e5)):null,dv=days==null?["–","–"]:[days,(days/365).toFixed(2)];
+  var v=c?[fdate(c.ret),remText(c.rem),fdate(s.asof)].concat(dv,[c.n,fmt(c.pmt),fmt(c.loan),fmt(c.interest)]):["–","–",fdate(s.asof)].concat(dv,["–","–","–","–"]);
+  for(var k=0;k<9;k++)t[k].textContent=v[k];
+ });
+ var pk=$("pick"),cur=pk.value;pk.textContent="";
+ emps.forEach(function(e,i){var o=document.createElement("option");o.value=i;o.textContent=(e.name||"(no name)");pk.appendChild(o)});
+ if(cur&&cur<emps.length)pk.value=cur;
+ schedule();
+}
+function schedule(){
+ var s=settings(),e=emps[+$("pick").value],body=$("sched"),kp=$("kpis");body.textContent="";kp.textContent="";
+ if(!e)return;var c=calc(e,s);if(!c)return;
+ [["Max loan",fmt(c.loan)],["Monthly repayment",fmt(c.pmt)],["Term",c.n+" months"],["Total interest",fmt(c.interest)],["Retirement",fdate(c.ret)]].forEach(function(x){
+  var d=document.createElement("div");d.className="kpi";var a=document.createElement("span");a.textContent=x[0];var b=document.createElement("b");b.textContent=x[1];d.appendChild(a);d.appendChild(b);kp.appendChild(d)});
+ var bal=c.loan;
+ for(var k=1;k<=c.n;k++){
+  var int=bal*c.r,pr=c.pmt-int,cl=Math.max(0,bal-pr),tr=document.createElement("tr");
+  [k,fdate(addMonths(s.asof,k)),fmt(bal),fmt(int),fmt(pr),fmt(c.pmt),fmt(k===c.n?0:cl)].forEach(function(v,j){cell(tr,j===1?"":"n",v)});
+  body.appendChild(tr);bal=cl;
+ }
+}
+$("asof").value=iso(new Date());
+["asof","age","share","rate","cap"].forEach(function(id){$(id).addEventListener("input",update)});
+$("pick").addEventListener("change",schedule);
+$("add").addEventListener("click",function(){emps.push({name:"",sex:"",salary:"",birth:"",hire:"",loc:"",remark:""});save();buildRows();update()});
+var armed=false;$("reset").addEventListener("click",function(){var b=this;if(!armed){armed=true;b.textContent="Click again to confirm";setTimeout(function(){armed=false;b.textContent="Clear all employees"},4000);return}armed=false;b.textContent="Clear all employees";emps=[];save();buildRows();update();$("msg").textContent="All employees cleared."});
+function pad(n){return String(n).padStart(2,"0")}
+function toDate(v){
+ if(v==null||v==="")return null;
+ if(v instanceof Date&&!isNaN(v))return iso(v);
+ var y,m,d;
+ if(typeof v==="number"){var o=XLSX.SSF.parse_date_code(v);if(!o)return null;y=o.y;m=o.m;d=o.d}
+ else{var p=String(v).trim().split(/[\/\-.\s]+/).map(Number);if(p.length<3||p.some(isNaN))return null;
+  if(p[0]>31){y=p[0];m=p[1];d=p[2]}else{d=p[0];m=p[1];y=p[2]}
+  if(y<100)y+=y>30?1900:2000;if(m>12&&d<=12){var t=m;m=d;d=t}}
+ if(m<1||m>12||d<1||d>31||y<1900)return null;
+ return y+"-"+pad(m)+"-"+pad(d);
+}
+function importFile(file){
+ var msg=$("msg");
+ var rd=new FileReader();
+ rd.onerror=function(){msg.textContent="Could not read that file."};
+ rd.onload=function(ev){
+  try{
+   var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
+   var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
+   var cols={name:1,sex:2,salary:3,birth:4,hire:7,loc:8,remark:12},start=0;
+   for(var i=0;i<Math.min(rows.length,15);i++){
+    var r=rows[i].map(function(x){return String(x).toLowerCase()});
+    var f=function(re){return r.findIndex(function(x){return re.test(x)})};
+    var n=f(/name/),sl=f(/salary/),bd=f(/birth|dob/);
+    if(n>=0&&sl>=0&&bd>=0){cols={name:n,sex:f(/^sex|gender/),salary:sl,birth:bd,hire:f(/employ|hire/),loc:f(/location/),remark:f(/remark/)};start=i+1;break}
+   }
+   var out=[],skipped=0;
+   for(var j=start;j<rows.length;j++){
+    var row=rows[j],nm=String(row[cols.name]==null?"":row[cols.name]).trim();
+    var sv=row[cols.salary],sal=typeof sv==="number"?sv:parseFloat(String(sv).replace(/,/g,""));
+    var b=toDate(row[cols.birth]);
+    if(!nm&&isNaN(sal))continue;
+    if(!nm||isNaN(sal)||!b){skipped++;continue}
+    out.push({name:nm,sex:cols.sex>=0?String(row[cols.sex]||"").trim().toUpperCase().slice(0,1):"",salary:sal,birth:b,hire:cols.hire>=0?(toDate(row[cols.hire])||""):"",loc:cols.loc>=0?String(row[cols.loc]||"").trim():"",remark:cols.remark>=0?String(row[cols.remark]||"").trim():""});
+   }
+   if(!out.length){msg.textContent="No employee rows found. Check that the file has Name, Salary and Birth Date columns.";return}
+   emps=$("append").checked?emps.concat(out):out;
+   save();buildRows();update();
+   msg.textContent="Imported "+out.length+" employees from "+file.name+(skipped?" ("+skipped+" rows skipped: missing name, salary or birth date).":".");
+  }catch(err){msg.textContent="Could not read that file. Please use an .xlsx, .xls or .csv file."}
+ };
+ rd.readAsArrayBuffer(file);
+}
+function sheet(rows,widths,fmts){
+ var ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true});
+ ws["!cols"]=widths.map(function(w){return{wch:w}});
+ for(var r=1;r<rows.length;r++)for(var c in fmts){var cl=ws[XLSX.utils.encode_cell({r:r,c:+c})];if(cl&&(cl.t==="n"||cl.t==="d"))cl.z=fmts[c]}
+ return ws;
+}
+function buildBook(){
+ var s=settings(),M="#,##0.00",D="dd-mmm-yyyy",wb=XLSX.utils.book_new();
+ var rows=[["S.N","Name","Gender","Current Salary","Date of Birth","Date to be Pensioned","Remaining Years for Retirement","Date of Employment","Location","Today","Working Days up to Date","Service Years","Loan Term (Months)","Max Monthly Repayment","Max Loan Amount","Total Repayment","Total Interest","Remark"]];
+ emps.forEach(function(e,i){var c=calc(e,s);
+  var hd=pd(e.hire),dy=hd?Math.max(0,Math.round((s.asof-hd)/864e5)):"";
+  rows.push([i+1,e.name,e.sex,e.salary===""?"":+e.salary,pd(e.birth)||"",c?c.ret:"",c?remText(c.rem):"",hd||"",e.loc||"",s.asof,dy,dy===""?"":+(dy/365).toFixed(2),c?c.n:"",c?c.pmt:"",c?c.loan:"",c?c.pmt*c.n:"",c?c.interest:"",e.remark||""]);});
+ XLSX.utils.book_append_sheet(wb,sheet(rows,[6,30,8,14,14,16,26,16,12,14,14,12,12,18,18,18,18,24],{3:M,4:D,5:D,7:D,9:D,11:"0.00",13:M,14:M,15:M,16:M}),"Employees");
+ var e=emps[+$("pick").value],c=e&&calc(e,s);
+ if(c&&c.n>0){
+  var sr=[["Employee",e.name],["Loan amount",c.loan],["Term (months)",c.n],["Monthly repayment",c.pmt],["Annual interest rate",s.rate],[],["Month","Payment Date","Opening Balance","Interest","Principal","Payment","Closing Balance"]],bal=c.loan;
+  for(var k=1;k<=c.n;k++){var it=bal*c.r,pr=c.pmt-it,cl=k===c.n?0:Math.max(0,bal-pr);sr.push([k,addMonths(s.asof,k),bal,it,pr,c.pmt,cl]);bal=cl}
+  var ws=XLSX.utils.aoa_to_sheet(sr,{cellDates:true});
+  ws["!cols"]=[22,18,18,16,16,16,18].map(function(w){return{wch:w}});
+  ws.B2.z=M;ws.B4.z=M;ws.B5.z="0.00%";
+  for(var r=7;r<sr.length;r++)for(var q=1;q<7;q++){var x=ws[XLSX.utils.encode_cell({r:r,c:q})];if(x)x.z=q===1?D:M}
+  XLSX.utils.book_append_sheet(wb,ws,"Schedule");
+ }
+ var st=[["Setting","Value"],["Calculation date",s.asof],["Retirement age (years)",s.age],["Share of salary for repayment",s.share],["Annual interest rate",s.rate],["Term cap in months (0 = none)",s.cap]];
+ var wst=XLSX.utils.aoa_to_sheet(st,{cellDates:true});wst["!cols"]=[32,16].map(function(w){return{wch:w}});
+ wst.B2.z=D;wst.B4.z="0%";wst.B5.z="0.00%";
+ XLSX.utils.book_append_sheet(wb,wst,"Settings");
+ return wb;
+}
+$("export").hidden=false;
+$("export").addEventListener("click",function(){
+ var msg=$("msg");
+ if(!emps.length){msg.textContent="Nothing to export yet \u2013 add or import employees first.";return}
+ try{XLSX.writeFile(buildBook(),"Employee_Loan_Eligibility_"+iso(new Date())+".xlsx");msg.textContent="Excel file exported."}
+ catch(err){msg.textContent="Could not build the Excel file."}
+});
+["importBtn","importBtn2"].forEach(function(id){$(id).addEventListener("click",function(){$("file").click()})});
+$("file").addEventListener("change",function(){var f=this.files[0];if(f)importFile(f);this.value=""});
+buildRows();update();
+})();
+</script>
+</body>
+</html>
