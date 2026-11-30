@@ -61,11 +61,11 @@ td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
 
 <section class="card">
 <h2>Employees</h2>
-<div id="empty" class="empty"><p><b>No employees yet</b></p><p class="note">Import your employee Excel file to start. Columns used: Name, Gender, Current Salary, Date of Birth, Date of Employment, Location, Remark.</p><button id="importBtn2">Import Excel file</button></div>
+<div class="bar" id="bar" style="margin:0 0 12px"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
+<div id="empty" class="empty"><p><b>No employees yet</b></p><p class="note">Import your employee Excel file to start. Columns used: Name, Gender, Current Salary, Date of Birth, Date of Employment, Location, Remark.</p></div>
 <div class="scroll" id="tblwrap" hidden><table style="min-width:2300px">
 <thead><tr><th>S.N</th><th>Name</th><th>Gender</th><th>Current Salary</th><th>Date of Birth</th><th>Date to be Pensioned</th><th>Remaining Years for Retirement</th><th>Date of Employment</th><th>Location</th><th>Today</th><th>Working Days up to Date</th><th>Service Years</th><th>Loan Term (Months)</th><th>Max Monthly Repayment</th><th>Max Loan Amount</th><th>Total Interest</th><th>Remark</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table></div>
-<div class="bar" id="bar"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
 <p class="note" id="msg" role="status"></p>
 </section>
 
@@ -121,7 +121,7 @@ function buildRows(){
  });
 }
 function update(){
- var has=emps.length>0;$("empty").hidden=has;$("tblwrap").hidden=!has;$("bar").hidden=!has;$("pick").closest("section").hidden=!has;
+ var has=emps.length>0;$("empty").hidden=has;$("tblwrap").hidden=!has;$("bar").hidden=false;$("pick").closest("section").hidden=!has;
  var s=settings(),trs=$("rows").children;
  emps.forEach(function(e,i){
   var c=calc(e,s),t=trs[i].querySelectorAll("td[data-k]");
