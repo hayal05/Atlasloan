@@ -57,7 +57,7 @@ tfoot td{font-weight:bold;background:var(--hl);padding:8px 6px;border-top:2px so
 <section class="card">
 <h2>Settings</h2>
 <div class="grid">
-<div><label for="asof">Calculation date</label><input type="date" id="asof"></div>
+<div><label for="asof">Calculation date</label><input type="text" id="asof" placeholder="dd/mm/yyyy"></div>
 <div><label for="age">Retirement age (years)</label><input type="number" id="age" min="40" max="80" value="60"></div>
 <div><label for="share">Share of salary for repayment (%)</label><input type="number" id="share" min="1" max="100" value="50"></div>
 <div><label for="rate">Annual interest rate (%)</label><input type="number" id="rate" min="0" step="0.01" value="10"></div>
@@ -96,10 +96,10 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(emps))}catch(e){}}
 function pd(s){var p=(s||"").split("-");if(p.length<3)return null;return new Date(+p[0],+p[1]-1,+p[2])}
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fmt(n){return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function fdate(d){return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+function fdate(d){return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
 function addMonths(d,k){var t=new Date(d.getFullYear(),d.getMonth()+k,1);var last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d.getDate(),last));return t}
 function monthsBetween(a,b){if(b<=a)return 0;var m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;return Math.max(0,m)}
-function settings(){return{asof:pd($("asof").value)||new Date(),age:+$("age").value||60,share:(+$("share").value||0)/100,rate:(+$("rate").value||0)/100,cap:+$("cap").value||0}}
+function settings(){return{asof:pdmy($("asof").value)||new Date(),age:+$("age").value||60,share:(+$("share").value||0)/100,rate:(+$("rate").value||0)/100,cap:+$("cap").value||0}}
 function calc(e,s){
  var b=pd(e.birth);if(!b||!(+e.salary>=0))return null;
  var ret=new Date(b.getFullYear()+s.age,b.getMonth(),b.getDate());
@@ -120,9 +120,9 @@ function buildRows(){
   inputCell(tr,"name","text",e.name,function(v){e.name=v});
   inputCell(tr,"sex","text",e.sex,function(v){e.sex=v});
   salaryCell(tr,e);
-  inputCell(tr,"","date",e.birth,function(v){e.birth=v});
+  dateCell(tr,e,"birth");
   var cc=function(k,cls){var t=cell(tr,"n"+(cls||""),"");t.dataset.k=k};
-  cc(0);cc(1);inputCell(tr,"","date",e.hire||"",function(v){e.hire=v});inputCell(tr,"","text",e.loc||"",function(v){e.loc=v});cc(2);cc(3);cc(4);cc(5);cc(6);cc(7," big");cc(8);
+  cc(0);cc(1);dateCell(tr,e,"hire");inputCell(tr,"","text",e.loc||"",function(v){e.loc=v});cc(2);cc(3);cc(4);cc(5);cc(6);cc(7," big");cc(8);
   inputCell(tr,"name","text",e.remark||"",function(v){e.remark=v});
   var td=document.createElement("td"),b=document.createElement("button");b.className="ghost";b.textContent="Delete";b.setAttribute("aria-label","Delete employee");
   b.addEventListener("click",function(){emps.splice(idx,1);save();buildRows();update()});td.appendChild(b);tr.appendChild(td);
@@ -143,6 +143,13 @@ function update(){
  if(cur&&cur<emps.length)pk.value=cur;
  renderTotals();syncTop();
  schedule();
+}
+function dmy(x){var d=pd(x);return d?fdate(d):""}
+function pdmy(t){var m=/^\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\s*$/.exec(t||"");if(!m)return null;var d=new Date(+m[3],+m[2]-1,+m[1]);return d.getDate()===+m[1]&&d.getMonth()===+m[2]-1?d:null}
+function dateCell(tr,e,key){
+ var td=document.createElement("td"),i=document.createElement("input");i.type="text";i.placeholder="dd/mm/yyyy";i.value=dmy(e[key]);
+ i.addEventListener("input",function(){var d=pdmy(i.value);e[key]=d?iso(d):"";save();update()});
+ i.addEventListener("blur",function(){i.value=dmy(e[key])});td.appendChild(i);tr.appendChild(td);
 }
 function salaryCell(tr,e){
  var td=document.createElement("td"),i=document.createElement("input");i.type="text";i.inputMode="decimal";i.className="sal";
@@ -195,7 +202,7 @@ $("tblwrap").addEventListener("scroll",syncTop);
  $("hr").addEventListener("click",function(){w.scrollBy({left:400,behavior:"smooth"})});
 })();
 window.addEventListener("resize",syncTop);
-$("asof").value=iso(new Date());
+$("asof").value=fdate(new Date());
 ["asof","age","share","rate","cap"].forEach(function(id){$(id).addEventListener("input",update)});
 $("pick").addEventListener("change",schedule);
 $("add").addEventListener("click",function(){emps.push({name:"",sex:"",salary:"",birth:"",hire:"",loc:"",remark:""});save();buildRows();update()});
@@ -252,7 +259,7 @@ function sheet(rows,widths,fmts){
  return ws;
 }
 function buildBook(){
- var s=settings(),M="#,##0.00",D="dd-mmm-yyyy",wb=XLSX.utils.book_new();
+ var s=settings(),M="#,##0.00",D="dd/mm/yyyy",wb=XLSX.utils.book_new();
  var rows=[["S.N","Name","Gender","Current Salary","Date of Birth","Date to be Pensioned","Remaining Years for Retirement","Date of Employment","Location","Today","Working Days up to Date","Service Years","Loan Term (Months)","Max Monthly Repayment","Max Loan Amount","Total Repayment","Total Interest","Remark"]];
  emps.forEach(function(e,i){var c=calc(e,s);
   var hd=pd(e.hire),dy=hd?Math.max(0,Math.round((s.asof-hd)/864e5)):"";
