@@ -34,7 +34,7 @@ td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 td.n{text-align:right}td.big{font-weight:bold;background:var(--hl)}
 td input{min-width:90px;padding:5px 6px}
 td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
 .kpi{background:var(--hl);border-radius:8px;padding:10px}.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{font-size:16px}
 .note{color:var(--muted);font-size:12px}
@@ -61,11 +61,11 @@ td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
 
 <section class="card">
 <h2>Employees</h2>
+<div class="bar" id="bar"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
 <div id="empty" class="empty"><p><b>No employees yet</b></p><p class="note">Import your employee Excel file to start. Columns used: Name, Gender, Current Salary, Date of Birth, Date of Employment, Location, Remark.</p><button id="importBtn2">Import Excel file</button></div>
 <div class="scroll" id="tblwrap" hidden><table style="min-width:2300px">
 <thead><tr><th>S.N</th><th>Name</th><th>Gender</th><th>Current Salary</th><th>Date of Birth</th><th>Date to be Pensioned</th><th>Remaining Years for Retirement</th><th>Date of Employment</th><th>Location</th><th>Today</th><th>Working Days up to Date</th><th>Service Years</th><th>Loan Term (Months)</th><th>Max Monthly Repayment</th><th>Max Loan Amount</th><th>Total Interest</th><th>Remark</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table></div>
-<div class="bar" id="bar"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
 <p class="note" id="msg" role="status"></p>
 </section>
 
