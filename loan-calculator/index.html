@@ -41,7 +41,7 @@ td input.name{min-width:190px}td input.sex{min-width:48px;width:56px}
 [hidden]{display:none!important}.empty{text-align:center;padding:40px 16px}.empty p{margin:0 0 12px}.empty button{font-size:15px;padding:12px 24px}
 .sch{max-height:420px;overflow:auto}
 tfoot td{font-weight:bold;background:var(--hl);padding:8px 6px;border-top:2px solid var(--line)}td input.sal{text-align:right;min-width:110px}
-.topscroll{overflow-x:scroll;overflow-y:hidden;margin-bottom:6px}.topscroll div{height:1px}
+.hwrap{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-bottom:6px}.hwrap button{padding:4px 12px;line-height:1}.htrack{position:relative;flex:1;height:20px;background:var(--line);border-radius:10px;touch-action:none}.hthumb{position:absolute;top:2px;left:0;height:16px;min-width:40px;background:var(--accent);border-radius:8px;touch-action:none;cursor:grab}
 .topscroll,#tblwrap{scrollbar-color:var(--accent) var(--line);scrollbar-width:auto}
 .topscroll::-webkit-scrollbar,#tblwrap::-webkit-scrollbar{height:16px}
 .topscroll::-webkit-scrollbar-track,#tblwrap::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
@@ -68,10 +68,10 @@ tfoot td{font-weight:bold;background:var(--hl);padding:8px 6px;border-top:2px so
 
 <section class="card">
 <h2>Employees</h2>
+<div class="hwrap" id="hwrap" hidden><button class="ghost" id="hl" aria-label="Scroll left">◀</button><div class="htrack" id="htrack"><div class="hthumb" id="hthumb"></div></div><button class="ghost" id="hr" aria-label="Scroll right">▶</button></div>
 <div class="bar" id="bar" style="margin:0 0 12px"><button id="add">+ Add employee</button><button id="importBtn">Import Excel file</button><button id="export" hidden>Export to Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="append" style="width:auto">Add to the existing list instead of replacing it</label><button class="ghost" id="reset">Clear all employees</button><span class="note">Changes are saved in this browser.</span></div>
 <div class="kpis" id="totals" hidden style="margin-top:12px"></div>
 <div id="empty" class="empty"><p><b>No employees yet</b></p><p class="note">Import your employee Excel file to start. Columns used: Name, Gender, Current Salary, Date of Birth, Date of Employment, Location, Remark.</p></div>
-<div class="topscroll" id="topscroll" hidden><div id="topinner"></div></div>
 <div class="scroll" id="tblwrap" hidden><table style="min-width:2300px">
 <thead><tr><th>S.N</th><th>Name</th><th>Gender</th><th>Current Salary</th><th>Date of Birth</th><th>Date to be Pensioned</th><th>Remaining Years for Retirement</th><th>Date of Employment</th><th>Location</th><th>Today</th><th>Working Days up to Date</th><th>Service Years</th><th>Loan Term (Months)</th><th>Max Monthly Repayment</th><th>Max Loan Amount</th><th>Total Interest</th><th>Remark</th><th></th></tr></thead>
 <tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div>
@@ -130,7 +130,7 @@ function buildRows(){
  });
 }
 function update(){
- var has=emps.length>0;$("empty").hidden=has;$("tblwrap").hidden=!has;$("topscroll").hidden=!has;$("bar").hidden=false;$("pick").closest("section").hidden=!has;
+ var has=emps.length>0;$("empty").hidden=has;$("tblwrap").hidden=!has;$("hwrap").hidden=!has;$("bar").hidden=false;$("pick").closest("section").hidden=!has;
  var s=settings(),trs=$("rows").children;
  emps.forEach(function(e,i){
   var c=calc(e,s),t=trs[i].querySelectorAll("td[data-k]");
@@ -167,7 +167,11 @@ function renderTotals(){
  add("Total (all employees)",3);add(fmt(t.sal),0,"n");add("",9);add(fmt(t.pmt),0,"n");add(fmt(t.loan),0,"n big");add(fmt(t.int),0,"n");add("",2);
  ft.appendChild(tr);
 }
-function syncTop(){$("topinner").style.width=$("tblwrap").scrollWidth+"px"}
+function syncTop(){
+ var w=$("tblwrap"),tr=$("htrack"),th=$("hthumb"),cw=w.clientWidth,sw=w.scrollWidth,tw=tr.clientWidth;
+ if(!cw||sw<=cw){th.style.width="100%";th.style.left="0px";return}
+ var tl=Math.max(40,tw*cw/sw);th.style.width=tl+"px";th.style.left=(w.scrollLeft/(sw-cw))*(tw-tl)+"px";
+}
 function schedule(){
  var s=settings(),e=emps[+$("pick").value],body=$("sched"),kp=$("kpis");body.textContent="";kp.textContent="";
  if(!e)return;var c=calc(e,s);if(!c)return;
@@ -180,8 +184,16 @@ function schedule(){
   body.appendChild(tr);bal=cl;
  }
 }
-$("topscroll").addEventListener("scroll",function(){var w=$("tblwrap");if(w.scrollLeft!==this.scrollLeft)w.scrollLeft=this.scrollLeft});
-$("tblwrap").addEventListener("scroll",function(){var t=$("topscroll");if(t.scrollLeft!==this.scrollLeft)t.scrollLeft=this.scrollLeft});
+$("tblwrap").addEventListener("scroll",syncTop);
+(function(){
+ var th=$("hthumb"),tr=$("htrack"),w=$("tblwrap"),drag=null;
+ th.addEventListener("pointerdown",function(ev){drag={x:ev.clientX,s:w.scrollLeft};th.setPointerCapture(ev.pointerId);ev.preventDefault()});
+ th.addEventListener("pointermove",function(ev){if(!drag)return;w.scrollLeft=drag.s+(ev.clientX-drag.x)*(w.scrollWidth-w.clientWidth)/Math.max(1,tr.clientWidth-th.offsetWidth)});
+ th.addEventListener("pointerup",function(){drag=null});th.addEventListener("pointercancel",function(){drag=null});
+ tr.addEventListener("pointerdown",function(ev){if(ev.target!==tr)return;var r=tr.getBoundingClientRect(),f=(ev.clientX-r.left-th.offsetWidth/2)/Math.max(1,r.width-th.offsetWidth);w.scrollLeft=Math.max(0,Math.min(1,f))*(w.scrollWidth-w.clientWidth)});
+ $("hl").addEventListener("click",function(){w.scrollBy({left:-400,behavior:"smooth"})});
+ $("hr").addEventListener("click",function(){w.scrollBy({left:400,behavior:"smooth"})});
+})();
 window.addEventListener("resize",syncTop);
 $("asof").value=iso(new Date());
 ["asof","age","share","rate","cap"].forEach(function(id){$(id).addEventListener("input",update)});
